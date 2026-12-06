@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebPilot AI — Intelligent Browser Automation Workspace</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">WP</div>
+      <div>
+        <div class="brand-title">WebPilot AI</div>
+        <div class="brand-sub">Autonomous Browser Research &amp; Task Execution</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="provider-pill" class="meta-pill">Provider: checking...</span>
+      <select id="history-select" class="select-compact" aria-label="Task history">
+        <option value="">Recent Tasks...</option>
+      </select>
+      <button id="btn-view-json" class="btn btn-secondary" type="button" disabled>View JSON</button>
+      <button id="btn-open-settings" class="btn btn-secondary" type="button">LLM Settings</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Task Composer -->
+    <section class="panel composer-panel" aria-label="Task Submission">
+      <form id="task-form">
+        <div class="composer-main">
+          <div class="field-group grow">
+            <label for="instruction-input">Natural-Language Task Objective</label>
+            <textarea id="instruction-input" rows="2" required
+              placeholder="Example: Research AI companies on the directory, collect their services and locations across pages, and remove duplicate records."></textarea>
+          </div>
+          <div class="field-group url-group">
+            <label for="target-url-input">Target URL (Optional)</label>
+            <input id="target-url-input" type="text" placeholder="https://example.com or leave blank for web search" />
+          </div>
+          <div class="field-group" style="flex:0 1 200px;">
+            <label for="opt-search-source">Search Source (No URL)</label>
+            <select id="opt-search-source">
+              <option value="google" selected>Google Search (Web)</option>
+              <option value="google_news">Google News (RSS → Live Articles)</option>
+              <option value="wikipedia">Wikipedia Live Research</option>
+              <option value="google_cse">Google Custom Search API</option>
+            </select>
+          </div>
+          <div class="composer-actions">
+            <button id="btn-start-task" class="btn btn-primary" type="submit">Run Task</button>
+          </div>
+        </div>
+
+        <div class="composer-toolbar">
+          <div class="preset-group">
+            <span class="muted-label">Test Targets:</span>
+            <button type="button" class="btn-chip" data-preset="companies">Paginated Companies + Cookie Banner</button>
+            <button type="button" class="btn-chip" data-preset="products">Product Table Catalog</button>
+            <button type="button" class="btn-chip" data-preset="form">Authorized Intake Form</button>
+          </div>
+          <button id="btn-toggle-advanced" type="button" class="btn-link">Execution Options ▾</button>
+        </div>
+
+        <div id="advanced-options" class="advanced-grid hidden">
+          <div class="field-group">
+            <label for="opt-max-pages">Max Pages</label>
+            <input id="opt-max-pages" type="number" min="1" max="20" value="4" />
+          </div>
+          <div class="field-group">
+            <label for="opt-max-steps">Max Actions</label>
+            <input id="opt-max-steps" type="number" min="1" max="50" value="16" />
+          </div>
+          <div class="field-group">
+            <label for="opt-cookie-policy">Cookie Banner Policy</label>
+            <select id="opt-cookie-policy">
+              <option value="reject" selected>Reject Non-Essential</option>
+              <option value="accept">Accept All</option>
+              <option value="dismiss">Dismiss / Close</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="opt-headless">Browser Mode</label>
+            <select id="opt-headless">
+              <option value="true" selected>Headless (Streamed Viewport)</option>
+              <option value="false">Visible Browser Window</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="opt-provider">LLM Provider Override</label>
+            <select id="opt-provider">
+              <option value="">Auto (Configured / Local)</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="openai_compatible">OpenAI-Compatible / Ollama</option>
+              <option value="local">Local DOM+A11y+Vision Heuristic</option>
+            </select>
+          </div>
+          <div class="field-group checkbox-group">
+            <label><input id="opt-form-approval" type="checkbox" checked /> Require user approval before form submit</label>
+          </div>
+          <div class="field-group span-all">
+            <label for="opt-form-data">Authorized Form Data (Optional JSON, e.g. {"full_name":"Alex Chen","email":"alex@example.org"})</label>
+            <input id="opt-form-data" type="text" placeholder='{"full_name": "Alex Chen", "email": "alex@example.org"}' />
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Empty state before first run -->
+    <section id="empty-workspace" class="panel empty-state">
+      <h2>Ready for Autonomous Web Research &amp; Execution</h2>
+      <p>Enter a natural-language objective above to launch a live Playwright browser session, inspect DOM and Accessibility trees with visual grounding, extract structured records, and review verified results.</p>
+    </section>
+
+    <!-- Main Task Workspace -->
+    <div id="workspace" class="workspace hidden">
+      <!-- Error / Partial Completion / Human Verification Banners -->
+      <div id="verification-banner" class="alert-banner alert-warn hidden">
+        <div>
+          <strong>Action Required:</strong> <span id="verification-reason"></span>
+        </div>
+        <div id="verification-controls" class="banner-actions"></div>
+      </div>
+
+      <div id="error-banner" class="alert-banner alert-error hidden">
+        <div>
+          <strong id="error-title">Execution Error</strong>
+          <div id="error-detail" class="small-text"></div>
+        </div>
+        <div class="banner-actions">
+          <button id="btn-retry-task" class="btn btn-secondary" type="button">Retry Task</button>
+        </div>
+      </div>
+
+      <!-- A. Task Overview -->
+      <section class="panel" aria-label="Task Overview">
+        <div class="panel-header">
+          <div class="overview-title-row">
+            <h2>Task Overview</h2>
+            <span id="task-status-badge" class="status-badge">Ready</span>
+            <span id="partial-badge" class="status-badge status-paused hidden">Partial Completion</span>
+          </div>
+          <div class="control-buttons">
+            <button id="btn-pause" class="btn btn-secondary btn-sm" type="button">Pause</button>
+            <button id="btn-resume" class="btn btn-secondary btn-sm hidden" type="button">Resume</button>
+            <button id="btn-cancel" class="btn btn-danger btn-sm" type="button">Cancel</button>
+            <button id="btn-retry" class="btn btn-secondary btn-sm" type="button">Retry</button>
+          </div>
+        </div>
+
+        <div class="overview-grid">
+          <div class="overview-block">
+            <div class="kv-label">Original Instruction</div>
+            <div id="ov-instruction" class="kv-value"></div>
+          </div>
+          <div class="overview-block">
+            <div class="kv-label">AI Task Interpretation</div>
+            <div id="ov-interpretation" class="kv-value"></div>
+          </div>
+        </div>
+
+        <div class="overview-meta-row">
+          <div><span class="kv-label">Current URL:</span> <span id="ov-url" class="mono-text">—</span></div>
+          <div><span class="kv-label">Current Step:</span> <span id="ov-current-step">0</span></div>
+          <div><span class="kv-label">Completed Steps:</span> <span id="ov-completed-steps">0</span></div>
+          <div><span class="kv-label">Pending Steps:</span> <span id="ov-pending-steps">0</span></div>
+        </div>
+
+        <div id="ov-summary-box" class="summary-callout hidden">
+          <strong>Completion Summary:</strong> <span id="ov-summary-text"></span>
+        </div>
+      </section>
+
+      <!-- Workspace Execution Grid: Live Browser Viewport (Primary) | Plan + Real-Time Activity -->
+      <div id="execution-grid" class="execution-grid">
+        <!-- C. Live Browser Viewport -->
+        <section class="panel viewport-panel" aria-label="Live Browser Viewport">
+          <div class="panel-header">
+            <div>
+              <h3>Live Browser Viewport</h3>
+              <div class="viewport-meta">
+                <span id="vp-website" class="muted-label">No site loaded</span>
+                <span class="sep">·</span>
+                <span id="vp-activity" class="muted-label">Idle</span>
+              </div>
+            </div>
+            <div class="viewport-tabs">
+              <button id="vp-mode-live" class="tab-btn active" type="button">Live View</button>
+              <button id="vp-mode-som" class="tab-btn" type="button">Set-of-Mark Grounding</button>
+              <button id="vp-mode-a11y" class="tab-btn" type="button">DOM &amp; A11y</button>
+              <button id="btn-expand-vp" class="tab-btn" type="button" title="Toggle full-width viewport">Expand</button>
+            </div>
+          </div>
+
+          <div class="browser-chrome">
+            <div class="browser-url-bar">
+              <span class="url-title" id="vp-title">Untitled</span>
+              <span class="url-text mono-text" id="vp-url">about:blank</span>
+            </div>
+            <div class="browser-canvas">
+              <img id="vp-screenshot" alt="Live Playwright browser viewport" class="hidden" />
+              <div id="vp-placeholder" class="vp-placeholder">Waiting for live Playwright browser session...</div>
+              <div id="vp-a11y-view" class="vp-a11y-view hidden">
+                <div id="vp-dom-stats" class="dom-stats-bar"></div>
+                <pre id="vp-a11y-text" class="a11y-pre"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="side-stack">
+          <!-- B. Execution Plan -->
+          <section class="panel" aria-label="Execution Plan">
+            <div class="panel-header">
+              <h3>Execution Plan</h3>
+              <span id="plan-progress-label" class="muted-label">0 / 0</span>
+            </div>
+            <ol id="plan-list" class="plan-list"></ol>
+          </section>
+
+          <!-- 3. Real-Time Agent Activity -->
+          <section class="panel activity-panel" aria-label="Real-Time Agent Activity">
+            <div class="panel-header">
+              <h3>Real-Time Agent Activity</h3>
+              <span id="activity-count" class="muted-label">0 actions</span>
+            </div>
+            <div id="activity-feed" class="activity-feed"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 5. Task Summary and Metrics -->
+      <section class="panel" aria-label="Task Summary and Metrics">
+        <div class="panel-header">
+          <h3>Task Summary &amp; Metrics</h3>
+          <div class="export-buttons">
+            <button id="btn-export-csv" class="btn btn-secondary btn-sm" type="button" disabled>Export CSV</button>
+            <button id="btn-export-xlsx" class="btn btn-secondary btn-sm" type="button" disabled>Export Excel (.xlsx)</button>
+            <button id="btn-export-json" class="btn btn-secondary btn-sm" type="button" disabled>Export JSON</button>
+          </div>
+        </div>
+        <div id="metrics-grid" class="metrics-grid"></div>
+        <div id="dedup-notes" class="dedup-notes hidden"></div>
+      </section>
+
+      <!-- 4. Research Results & 6. Source and Evidence Panel -->
+      <section class="panel results-panel" aria-label="Extracted Results">
+        <div class="panel-header">
+          <div>
+            <h3>Extracted Results</h3>
+            <span id="results-subtitle" class="muted-label">Human-readable view synchronized with validated JSON</span>
+          </div>
+          <div class="results-controls">
+            <input id="results-search" type="search" placeholder="Search records..." class="input-compact" />
+            <select id="results-filter" class="select-compact" aria-label="Filter validation status">
+              <option value="all">All Validation Statuses</option>
+              <option value="valid">Valid</option>
+              <option value="verified">Verified</option>
+              <option value="needs_validation">Needs Validation</option>
+              <option value="missing_info">Missing Info</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="no-records-msg" class="empty-results hidden">No verified data found for this task.</div>
+
+        <div class="results-split">
+          <div class="table-wrapper">
+            <table id="results-table" class="data-table">
+              <thead id="results-thead"></thead>
+              <tbody id="results-tbody"></tbody>
+            </table>
+            <div id="table-pagination" class="table-pagination hidden">
+              <button id="pg-prev" class="btn btn-secondary btn-sm" type="button">Previous</button>
+              <span id="pg-info" class="muted-label">Page 1 of 1</span>
+              <button id="pg-next" class="btn btn-secondary btn-sm" type="button">Next</button>
+            </div>
+          </div>
+
+          <!-- 6. Source & Evidence Detail Panel -->
+          <aside id="evidence-panel" class="evidence-panel hidden" aria-label="Source and Evidence Details">
+            <div class="evidence-header">
+              <h4>Record Details &amp; Evidence</h4>
+              <button id="btn-close-evidence" class="btn-link" type="button">Close</button>
+            </div>
+            <div id="evidence-body"></div>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 8. Optional Developer JSON Modal -->
+  <div id="json-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Validated JSON Output">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3>System JSON Output (Validated Source of Truth)</h3>
+          <div class="muted-label">Same validated data used to render the human-readable interface</div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-expand-json" class="btn btn-secondary btn-sm" type="button">Expand All</button>
+          <button id="btn-collapse-json" class="btn btn-secondary btn-sm" type="button">Collapse All</button>
+          <button id="btn-copy-json" class="btn btn-secondary btn-sm" type="button">Copy JSON</button>
+          <button id="btn-download-json" class="btn btn-primary btn-sm" type="button">Download JSON</button>
+          <button id="btn-close-json" class="btn btn-secondary btn-sm" type="button">Close</button>
+        </div>
+      </div>
+      <div id="json-tree" class="json-tree"></div>
+    </div>
+  </div>
+
+  <!-- LLM Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="LLM Settings">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Multimodal LLM Configuration</h3>
+        <button id="btn-close-settings" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <form id="settings-form" class="settings-form">
+        <div class="field-group">
+          <label for="set-provider">Active Provider</label>
+          <select id="set-provider">
+            <option value="auto">Auto (Use configured API key or Local fallback)</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="openai_compatible">OpenAI-Compatible / Ollama</option>
+            <option value="local">Local DOM+A11y+Vision Heuristic</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="set-gemini-key">Gemini API Key <span id="badge-gemini" class="key-status"></span></label>
+          <input id="set-gemini-key" type="password" placeholder="Leave blank to keep existing" />
+        </div>
+        <div class="field-group">
+          <label for="set-gemini-model">Gemini Model</label>
+          <input id="set-gemini-model" type="text" placeholder="gemini-2.5-flash" />
+        </div>
+        <div class="field-group">
+          <label for="set-openai-key">OpenAI API Key <span id="badge-openai" class="key-status"></span></label>
+          <input id="set-openai-key" type="password" placeholder="Leave blank to keep existing" />
+        </div>
+        <div class="field-group">
+          <label for="set-openai-model">OpenAI Model</label>
+          <input id="set-openai-model" type="text" placeholder="gpt-4o-mini" />
+        </div>
+        <div class="field-group">
+          <label for="set-anthropic-key">Anthropic API Key <span id="badge-anthropic" class="key-status"></span></label>
+          <input id="set-anthropic-key" type="password" placeholder="Leave blank to keep existing" />
+        </div>
+        <div class="field-group">
+          <label for="set-compat-url">OpenAI-Compatible / Ollama Base URL</label>
+          <input id="set-compat-url" type="text" placeholder="http://127.0.0.1:11434/v1" />
+        </div>
+        <div class="field-group">
+          <label for="set-compat-model">OpenAI-Compatible Model</label>
+          <input id="set-compat-model" type="text" placeholder="llama3.2-vision" />
+        </div>
+        <div class="field-group">
+          <label for="set-cse-key">Google Custom Search API Key <span id="badge-cse" class="key-status"></span></label>
+          <input id="set-cse-key" type="password" placeholder="Optional — avoids Google /sorry/ CAPTCHA" />
+        </div>
+        <div class="field-group">
+          <label for="set-cse-cx">Google Custom Search Engine ID (CX)</label>
+          <input id="set-cse-cx" type="text" placeholder="e.g. 0123456789abcdef:xyz" />
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">Save Configuration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=5"></script>
+</body>
+</html>
