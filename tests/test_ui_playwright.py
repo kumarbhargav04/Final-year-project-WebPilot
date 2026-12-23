@@ -10,7 +10,7 @@ import pytest
 import uvicorn
 from playwright.async_api import async_playwright
 
-from webpilot.server import app
+from server import app
 
 
 class _UIServerThread:

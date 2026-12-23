@@ -12,12 +12,12 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from webpilot.agent.runner import TaskRunnerManager
-from webpilot.config import settings
-from webpilot.demo_targets import router as sandbox_router
-from webpilot.export.exporter import export_task_csv, export_task_json, export_task_xlsx
-from webpilot.models import TaskCreateRequest, ValidationStatus
-from webpilot.storage.db import TaskStore
+from agent.runner import TaskRunnerManager
+from config import settings
+from demo_targets import router as sandbox_router
+from export.exporter import export_task_csv, export_task_json, export_task_xlsx
+from models import TaskCreateRequest, ValidationStatus
+from storage.db import TaskStore
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STATIC_DIR.mkdir(parents=True, exist_ok=True)

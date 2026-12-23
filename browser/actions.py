@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from playwright.async_api import Browser, BrowserContext, Page, Playwright, async_playwright
 
-from webpilot.browser.perception import PageObservation, capture_multimodal_observation, extract_aria_refs
+from browser.perception import PageObservation, capture_multimodal_observation, extract_aria_refs
 
 
 @dataclass

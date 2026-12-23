@@ -5,14 +5,14 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Callable, Coroutine, Optional
 
-from webpilot.agent.dedup import deduplicate_and_validate
-from webpilot.agent.extractor import extract_records_from_observation
-from webpilot.agent.planner import decide_next_action, generate_task_plan
-from webpilot.browser.actions import BrowserSession
-from webpilot.browser.perception import PageObservation
-from webpilot.config import settings
-from webpilot.llm.provider import MultimodalLLMClient
-from webpilot.models import (
+from agent.dedup import deduplicate_and_validate
+from agent.extractor import extract_records_from_observation
+from agent.planner import decide_next_action, generate_task_plan
+from browser.actions import BrowserSession
+from browser.perception import PageObservation
+from config import settings
+from llm.provider import MultimodalLLMClient
+from models import (
     ActionStatus,
     AgentAction,
     BrowserStateSnapshot,
@@ -27,7 +27,7 @@ from webpilot.models import (
     VisitedPage,
     utc_now_iso,
 )
-from webpilot.storage.db import TaskStore
+from storage.db import TaskStore
 
 
 EventSubscriber = Callable[[dict[str, Any]], Coroutine[Any, Any, None]]

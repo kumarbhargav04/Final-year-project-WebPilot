@@ -12,7 +12,7 @@ import httpx
 import pytest
 import uvicorn
 
-from webpilot.server import app
+from server import app
 
 
 class _ServerThread:

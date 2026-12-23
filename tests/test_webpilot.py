@@ -10,13 +10,13 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from webpilot.agent.dedup import deduplicate_and_validate
-from webpilot.agent.extractor import extract_records_from_observation
-from webpilot.agent.planner import generate_task_plan
-from webpilot.browser.perception import PageObservation
-from webpilot.export.exporter import export_task_csv, export_task_json, export_task_xlsx
-from webpilot.llm.provider import MultimodalLLMClient
-from webpilot.models import (
+from agent.dedup import deduplicate_and_validate
+from agent.extractor import extract_records_from_observation
+from agent.planner import generate_task_plan
+from browser.perception import PageObservation
+from export.exporter import export_task_csv, export_task_json, export_task_xlsx
+from llm.provider import MultimodalLLMClient
+from models import (
     EvidenceItem,
     ExtractedRecord,
     ProvenanceType,
@@ -25,8 +25,8 @@ from webpilot.models import (
     TaskStatus,
     ValidationStatus,
 )
-from webpilot.server import app
-from webpilot.storage.db import TaskStore
+from server import app
+from storage.db import TaskStore
 
 
 @pytest.mark.asyncio

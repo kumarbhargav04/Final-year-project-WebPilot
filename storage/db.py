@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from typing import Optional
 
-from webpilot.models import TaskDocument
+from models import TaskDocument
 
 
 class TaskStore:

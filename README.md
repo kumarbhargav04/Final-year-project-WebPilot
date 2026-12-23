@@ -1,6 +1,4 @@
-# Final-year-project-WebPilot
-
-## WebPilot AI
+# WebPilot AI
 
 Intelligent Browser Automation Agent for Automated Web Research, Information Extraction, and Task Execution.
 

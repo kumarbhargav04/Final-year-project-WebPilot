@@ -2,12 +2,12 @@
 
 import uvicorn
 
-from webpilot.config import settings
+from config import settings
 
 
 def main() -> None:
     uvicorn.run(
-        "webpilot.server:app",
+        "server:app",
         host=settings.host,
         port=settings.port,
         reload=False,

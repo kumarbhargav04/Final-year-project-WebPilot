@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from webpilot.models import (
+from models import (
     DeduplicationGroup,
     DeduplicationSummary,
     ExtractedRecord,

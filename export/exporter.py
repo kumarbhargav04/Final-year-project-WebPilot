@@ -7,7 +7,7 @@ import io
 import zipfile
 from xml.sax.saxutils import escape
 
-from webpilot.models import TaskDocument
+from models import TaskDocument
 
 
 def export_task_json(doc: TaskDocument) -> bytes:

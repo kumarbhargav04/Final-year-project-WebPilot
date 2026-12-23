@@ -11,10 +11,10 @@ import xml.etree.ElementTree as ET
 
 import httpx
 
-from webpilot.browser.perception import PageObservation
-from webpilot.config import settings
-from webpilot.llm.provider import MultimodalLLMClient
-from webpilot.models import PlanStep, SchemaColumn
+from browser.perception import PageObservation
+from config import settings
+from llm.provider import MultimodalLLMClient
+from models import PlanStep, SchemaColumn
 
 
 @dataclass

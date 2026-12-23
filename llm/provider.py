@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 import httpx
 
-from webpilot.config import settings
+from config import settings
 
 
 def _extract_json_object(raw_text: str) -> dict[str, Any]:

@@ -6,9 +6,9 @@ import json
 import re
 from typing import Any
 
-from webpilot.browser.perception import PageObservation
-from webpilot.llm.provider import MultimodalLLMClient
-from webpilot.models import (
+from browser.perception import PageObservation
+from llm.provider import MultimodalLLMClient
+from models import (
     EvidenceItem,
     ExtractedRecord,
     ProvenanceType,
