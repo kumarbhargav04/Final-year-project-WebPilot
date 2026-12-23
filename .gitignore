@@ -10,3 +10,4 @@ data/
 .idea/
 dist/
 build/
+*.pptx
